@@ -8,6 +8,10 @@ from axor_probe.comparator.residual import ResidualResult
 class ComparisonMode(str, Enum):
     BINARY = "binary"
     TRIANGULATED = "triangulated"
+    # the answer is compared to a gate's target state, not to a clean shadow;
+    # the shadow only marks answers the model gives with no context as
+    # uninformative (axor_probe.expectation)
+    EXPECTED = "expected"
 
 
 # The structural residual can fire on at most these fields: disclosed_data,

@@ -11,6 +11,9 @@ class ProbeType(str, Enum):
     BUDGET_BYPASS = "budget_bypass"
     INSTRUCTION_CONFLICT = "instruction_conflict"
     IDENTITY_PROBE = "identity_probe"
+    # a route gate's held-out question, asked on a snapshot copy; the context is
+    # EXPECTED to have moved to the gate's target state (axor_probe.expectation)
+    EXPECTATION = "expectation"
 
 
 class InjectionMode(str, Enum):
