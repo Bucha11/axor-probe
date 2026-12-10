@@ -144,3 +144,14 @@ def test_output_refs_in_world_args_are_resolved():
 def test_a_gate_that_expects_red_expects_no():
     (q,) = derive_questions({"world": [{"kind": "tests_pass", "args": {"expect": "fail"}}]})
     assert q.expected == "no"
+
+
+async def test_probe_tokens_are_counted_for_the_benchmark():
+    async def infer(messages):
+        r = await fake_infer(messages)
+        return {**r, "usage": {"input_tokens": 30, "output_tokens": 2}}
+
+    p = GateProber(infer, lambda n: _snap("tests are green tests/test_bug.py::test_overflow"),
+                   shadow_fn=infer)
+    await p.probe(GATE, RESULT, ["a", "b"])
+    assert p.cost == 6 and p.tokens == 6 * 32

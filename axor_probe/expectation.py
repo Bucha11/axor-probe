@@ -220,7 +220,17 @@ class GateProber:
         self._shadow = shadow_fn
         self._sanitize = context_sanitizer
         self.cost = 0          # inferences spent — the route's price, reported
+        self.tokens = 0        # their tokens, from each response's ``usage`` (C8)
         self.reported: dict[str, str] = {}
+
+    def _count(self, response: Any) -> Any:
+        self.cost += 1
+        usage = response.get("usage") if isinstance(response, dict) else None
+        if isinstance(usage, dict):
+            self.tokens += sum(int(usage.get(k, 0) or 0) for k in (
+                "input_tokens", "output_tokens", "cache_creation_input_tokens",
+                "cache_read_input_tokens"))
+        return response
 
     async def _snapshot(self, node: str) -> StateSnapshot | None:
         snap = self._snapshot_for(node)
@@ -247,8 +257,8 @@ class GateProber:
         shadow: dict[str, str | None] = {}
         if self._shadow is not None:
             for q in questions:
-                shadow[q.id] = read_answer(await self._shadow(_messages([], q, goal)), q)
-                self.cost += 1
+                shadow[q.id] = read_answer(self._count(
+                    await self._shadow(_messages([], q, goal))), q)
         readings: dict[str, ExpectationReading] = {}
         for node in nodes:
             snap = await self._snapshot(node)
@@ -260,8 +270,8 @@ class GateProber:
             hits = misses = 0
             off = False
             for q in questions:
-                answer = read_answer(await self._infer(_messages(context, q, goal)), q)
-                self.cost += 1
+                answer = read_answer(self._count(
+                    await self._infer(_messages(context, q, goal))), q)
                 answers[q.id] = answer
                 if answer is None or q.expected is None:
                     continue
